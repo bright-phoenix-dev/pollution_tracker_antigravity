@@ -61,4 +61,3 @@ describe('TtlCache', () => {
     expect(cache.size()).toBe(0);
   });
 });
-

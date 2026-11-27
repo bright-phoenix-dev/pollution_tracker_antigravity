@@ -118,4 +118,3 @@ describe('db storage layer (with fallback)', () => {
     expect(await getPlanHistory()).toEqual([]);
   });
 });
-

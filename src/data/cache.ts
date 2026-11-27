@@ -102,4 +102,3 @@ export const aqCache = new TtlCache<AirQualityData>(AQ_CACHE_TTL_MS);
 export const geocodeCache = new TtlCache<GeocodingResult[]>(
   AQ_CACHE_TTL_MS * 4,
 );
-
