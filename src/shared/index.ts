@@ -12,3 +12,4 @@ export {
   RATE_LIMIT_GLOBAL_PER_MIN,
   RATE_LIMIT_WINDOW_MS,
 } from './config.js';
+export { buildGeminiPrompt } from './gemini-prompt.js';

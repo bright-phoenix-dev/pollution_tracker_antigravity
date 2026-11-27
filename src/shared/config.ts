@@ -11,11 +11,10 @@ export const DEFAULT_MODEL = 'gemini-3.1-flash-lite';
  * Falls back to {@link DEFAULT_MODEL}.
  */
 export function resolveModel(): string {
-  return (
-    (typeof process !== 'undefined'
-      ? process.env['GEMINI_MODEL']
-      : undefined) ?? DEFAULT_MODEL
-  );
+  const raw =
+    typeof process !== 'undefined' ? process.env['GEMINI_MODEL'] : undefined;
+  const trimmed = raw?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : DEFAULT_MODEL;
 }
 
 /** Maximum output tokens for Gemini requests. */
