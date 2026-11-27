@@ -20,7 +20,9 @@ export type CpcbAqiLevel =
   | 'severe';
 
 /** Supported AQI scale names — always labelled in the UI. */
-export type AqiScaleName = 'US EPA AQI' | 'Indian CPCB NAQI';
+export type AqiScaleName =
+  | 'US EPA AQI'
+  | 'Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)';
 
 /** Accessible category metadata (never relies on colour alone). */
 export interface AqiCategoryInfo<TLevel extends string = string> {
@@ -51,9 +53,17 @@ export interface AqiCategoryInfo<TLevel extends string = string> {
 /** Supported pollutant keys from Open-Meteo. */
 export type PollutantKey = 'pm2_5' | 'pm10' | 'nitrogen_dioxide' | 'ozone';
 
-/** Result of computing Indian CPCB NAQI from pollutant concentrations. */
+/**
+ * Result of computing Indian CPCB NAQI from raw pollutant concentrations.
+ *
+ * **Hourly vs 24-hour caveat**: Official CPCB NAQI requires 24-hour rolling averages
+ * for PM2.5, PM10, and NO2 (and 8-hour for O3), plus at least 3 pollutants including
+ * PM2.5 or PM10 (across 8 total regulated pollutants). This calculation applies CPCB
+ * breakpoints to Open-Meteo's current/hourly concentrations for PM2.5, PM10, NO2, and O3
+ * only, so it is always labelled `"Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)"`.
+ */
 export interface CpcbAqiResult {
-  scale: 'Indian CPCB NAQI';
+  scale: 'Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)';
   value: number;
   rawUncapped: number;
   dominantPollutant: PollutantKey;
@@ -114,7 +124,8 @@ export function categorizeUsAqi(aqi: number): AqiCategoryInfo<UsAqiLevel> {
  * Severe with `exceedsScale: true`.
  *
  * @param aqi - Indian CPCB NAQI numeric value.
- * @returns Full accessible category metadata labelled as `Indian CPCB NAQI`.
+ * @returns Full accessible category metadata labelled as
+ * `Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)`.
  */
 export function categorizeCpcbAqi(aqi: number): AqiCategoryInfo<CpcbAqiLevel> {
   const { clamped, exceedsScale } = normaliseAqiInput(aqi);
@@ -172,11 +183,16 @@ export function computeCpcbSubIndex(
 }
 
 /**
- * Compute the overall Indian CPCB NAQI from raw pollutant concentrations.
+ * Compute an approximate Indian CPCB NAQI from raw pollutant concentrations.
  * Uses the maximum sub-index across PM2.5, PM10, NO2, and O3.
  *
+ * **Hourly vs 24-hour caveat**: Official CPCB NAQI requires 24-hour averages for
+ * PM2.5/PM10/NO2 and 8-hour averages for O3. Because Open-Meteo returns hourly
+ * snapshots, this function reports an approximate hourly equivalent and omits
+ * SO2, CO, NH3, and Pb.
+ *
  * @param concentrations - Current or hourly concentrations in µg/m³.
- * @returns Computed CPCB AQI value, dominant pollutant, sub-indices, and category.
+ * @returns Computed approximate CPCB AQI value, dominant pollutant, sub-indices, and category.
  */
 export function computeCpcbAqi(concentrations: {
   pm2_5?: number;
@@ -207,14 +223,14 @@ export function computeCpcbAqi(concentrations: {
   const value = Math.max(0, Math.min(500, maxVal));
 
   return {
-    scale: 'Indian CPCB NAQI',
+    scale: 'Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)',
     value,
     rawUncapped: Math.max(0, maxVal),
     dominantPollutant,
     subIndices,
     category: categorizeCpcbAqi(value),
     caveat:
-      'Estimated from hourly/current concentrations; official CPCB NAQI uses 24-hour averages (8-hour for O3).',
+      'Approximate hourly estimate based on PM2.5, PM10, NO2, and O3 only; official CPCB NAQI uses 24-hour averages (8-hour for O3).',
   };
 }
 

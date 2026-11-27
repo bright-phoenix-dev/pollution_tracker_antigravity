@@ -54,11 +54,13 @@ describe('buildCommuteAlternatives', () => {
     expect(alts.some((a) => a.mode.includes('Carpool'))).toBe(true);
   });
 
-  it('warns against vigorous outdoor cycling when AQI > 100', () => {
+  it('warns against vigorous outdoor cycling when AQI > 100 and splits metro/bus', () => {
     const alts = buildCommuteAlternatives(baseProfile, 180);
     expect(alts.some((a) => a.mode.includes('Pause Vigorous Cycling'))).toBe(
       true,
     );
+    expect(alts.some((a) => a.mode.includes('Metro Rail'))).toBe(true);
+    expect(alts.some((a) => a.mode.includes('City Bus'))).toBe(true);
   });
 
   it('always includes no-idling & clean cooking/no-burning guidance', () => {

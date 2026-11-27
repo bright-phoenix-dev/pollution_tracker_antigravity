@@ -61,7 +61,9 @@ describe('categorizeCpcbAqi boundaries', () => {
     'maps CPCB %i to %s (%s)',
     (aqi, expectedLevel, expectedLabel) => {
       const cat = categorizeCpcbAqi(aqi);
-      expect(cat.scale).toBe('Indian CPCB NAQI');
+      expect(cat.scale).toBe(
+        'Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)',
+      );
       expect(cat.level).toBe(expectedLevel);
       expect(cat.label).toBe(expectedLabel);
       expect(cat.exceedsScale).toBe(false);
@@ -124,7 +126,10 @@ describe('computeCpcbAqi overall max operator', () => {
       nitrogen_dioxide: 67.5,
       ozone: 11,
     });
-    expect(res.scale).toBe('Indian CPCB NAQI');
+    expect(res.scale).toBe(
+      'Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)',
+    );
+    expect(res.caveat).toContain('24-hour');
     expect(res.dominantPollutant).toBe('pm2_5');
     expect(res.category.level).toBe('very_poor');
     expect(res.value).toBeGreaterThan(350);

@@ -95,12 +95,15 @@ export const US_EPA_CATEGORIES: readonly Omit<
   },
 ] as const;
 
+const CPCB_SCALE_LABEL =
+  'Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)' as const;
+
 export const CPCB_CATEGORIES: readonly Omit<
   AqiCategoryInfo<CpcbAqiLevel>,
   'exceedsScale'
 >[] = [
   {
-    scale: 'Indian CPCB NAQI',
+    scale: CPCB_SCALE_LABEL,
     level: 'good',
     range: [0, 50],
     label: 'Good',
@@ -111,7 +114,7 @@ export const CPCB_CATEGORIES: readonly Omit<
     vulnerableGuidance: 'Safe for outdoor play and exercise.',
   },
   {
-    scale: 'Indian CPCB NAQI',
+    scale: CPCB_SCALE_LABEL,
     level: 'satisfactory',
     range: [51, 100],
     label: 'Satisfactory',
@@ -124,7 +127,7 @@ export const CPCB_CATEGORIES: readonly Omit<
       'People with asthma should monitor symptoms during heavy outdoor activity.',
   },
   {
-    scale: 'Indian CPCB NAQI',
+    scale: CPCB_SCALE_LABEL,
     level: 'moderately_polluted',
     range: [101, 200],
     label: 'Moderately Polluted',
@@ -137,7 +140,7 @@ export const CPCB_CATEGORIES: readonly Omit<
       'Reduce prolonged outdoor exertion for children, elderly, and respiratory patients.',
   },
   {
-    scale: 'Indian CPCB NAQI',
+    scale: CPCB_SCALE_LABEL,
     level: 'poor',
     range: [201, 300],
     label: 'Poor',
@@ -150,7 +153,7 @@ export const CPCB_CATEGORIES: readonly Omit<
       'Keep children and vulnerable members indoors; use N95/FFP2 masks outdoors.',
   },
   {
-    scale: 'Indian CPCB NAQI',
+    scale: CPCB_SCALE_LABEL,
     level: 'very_poor',
     range: [301, 400],
     label: 'Very Poor',
@@ -163,7 +166,7 @@ export const CPCB_CATEGORIES: readonly Omit<
       'Avoid all outdoor physical activity; seal rooms and run HEPA filtration if available.',
   },
   {
-    scale: 'Indian CPCB NAQI',
+    scale: CPCB_SCALE_LABEL,
     level: 'severe',
     range: [401, 500],
     label: 'Severe',
