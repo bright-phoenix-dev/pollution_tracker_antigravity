@@ -29,4 +29,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['tests/e2e/**/*.mjs', 'api/**/*.ts', '*.config.{ts,js}'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 );
