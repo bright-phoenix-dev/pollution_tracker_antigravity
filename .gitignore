@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.vercel/
+.env
+.env.local
+*.local
+playwright-report/
+test-results/
+
