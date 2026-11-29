@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { categorizeUsAqi } from '../../logic/index.js';
 import type {
   AiPlanResponse,
@@ -24,7 +24,16 @@ export function ExportView({
   aiPlan,
 }: ExportViewProps) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cat = categorizeUsAqi(airQuality.current.us_aqi);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
 
   const buildPlainSummary = (): string => {
     const lines = [
@@ -51,7 +60,10 @@ export function ExportView({
     try {
       await navigator.clipboard.writeText(buildPlainSummary());
       setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+      }
+      timerRef.current = setTimeout(() => setCopied(false), 2500);
     } catch {
       setCopied(false);
     }
