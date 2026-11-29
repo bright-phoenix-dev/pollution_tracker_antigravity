@@ -21,6 +21,77 @@ function generateUuid(): string {
     : `00000000-0000-4000-8000-${String(Date.now()).slice(-12).padStart(12, '0')}`;
 }
 
+function buildCandidateProfile(params: {
+  initialProfile?: Profile | null;
+  city: string;
+  latitude: number;
+  longitude: number;
+  members: FamilyMember[];
+  commuteMode: Profile['commuteMode'];
+  homeType: Profile['homeType'];
+  hasPurifier: boolean;
+  budget: Profile['budget'];
+}): Profile {
+  const now = new Date().toISOString();
+  return {
+    id: params.initialProfile?.id ?? generateUuid(),
+    city: params.city.trim(),
+    latitude: params.latitude,
+    longitude: params.longitude,
+    members: params.members.map((m) => ({ ...m, name: m.name.trim() })),
+    commuteMode: params.commuteMode,
+    homeType: params.homeType,
+    hasPurifier: params.hasPurifier,
+    budget: params.budget,
+    createdAt: params.initialProfile?.createdAt ?? now,
+    updatedAt: now,
+  };
+}
+
+function WizardNavControls({
+  step,
+  saving,
+  onBack,
+  onNext,
+}: {
+  step: 1 | 2 | 3;
+  saving: boolean;
+  onBack: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <div className="row-between">
+      {step > 1 ? (
+        <button type="button" className="btn btn-secondary" onClick={onBack}>
+          Back
+        </button>
+      ) : (
+        <span />
+      )}
+
+      {step < 3 ? (
+        <button
+          key="continue-btn"
+          type="button"
+          className="btn btn-primary"
+          onClick={onNext}
+        >
+          Continue
+        </button>
+      ) : (
+        <button
+          key="submit-btn"
+          type="submit"
+          className="btn btn-primary"
+          disabled={saving}
+        >
+          {saving ? 'Saving…' : 'Save & view air quality'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * 3-step guided onboarding wizard for location, household members, and lifestyle.
  */
@@ -94,20 +165,17 @@ export function OnboardingWizard({
       return;
     }
 
-    const now = new Date().toISOString();
-    const candidate: Profile = {
-      id: initialProfile?.id ?? generateUuid(),
-      city: city.trim(),
+    const candidate = buildCandidateProfile({
+      initialProfile,
+      city,
       latitude,
       longitude,
-      members: members.map((m) => ({ ...m, name: m.name.trim() })),
+      members,
       commuteMode,
       homeType,
       hasPurifier,
       budget,
-      createdAt: initialProfile?.createdAt ?? now,
-      updatedAt: now,
-    };
+    });
 
     const parsed = ProfileSchema.safeParse(candidate);
     if (!parsed.success) {
@@ -173,42 +241,15 @@ export function OnboardingWizard({
           />
         ) : null}
 
-        <div className="row-between">
-          {step > 1 ? (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => {
-                setFormError(null);
-                setStep((s) => (s - 1) as 1 | 2 | 3);
-              }}
-            >
-              Back
-            </button>
-          ) : (
-            <span />
-          )}
-
-          {step < 3 ? (
-            <button
-              key="continue-btn"
-              type="button"
-              className="btn btn-primary"
-              onClick={handleNext}
-            >
-              Continue
-            </button>
-          ) : (
-            <button
-              key="submit-btn"
-              type="submit"
-              className="btn btn-primary"
-              disabled={saving}
-            >
-              {saving ? 'Saving…' : 'Save & view air quality'}
-            </button>
-          )}
-        </div>
+        <WizardNavControls
+          step={step}
+          saving={saving}
+          onBack={() => {
+            setFormError(null);
+            setStep((s) => (s - 1) as 1 | 2 | 3);
+          }}
+          onNext={handleNext}
+        />
       </form>
     </section>
   );

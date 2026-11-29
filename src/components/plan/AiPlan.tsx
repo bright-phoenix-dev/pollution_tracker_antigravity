@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { AiPlanResponse, RuleEngineOutput } from '../../schemas/index.js';
 import { ErrorMessage, Skeleton } from '../common/index.js';
 
@@ -12,6 +12,146 @@ interface AiPlanProps {
     requestType?: 'full_plan' | 'what_if';
     whatIfChoices?: { choiceA: string; choiceB: string };
   }) => Promise<void>;
+}
+
+function CustomWhatIfForm({
+  choiceA,
+  choiceB,
+  loading,
+  onChangeA,
+  onChangeB,
+  onSubmit,
+}: {
+  choiceA: string;
+  choiceB: string;
+  loading: boolean;
+  onChangeA: (value: string) => void;
+  onChangeB: (value: string) => void;
+  onSubmit: () => void;
+}) {
+  return (
+    <details className="no-print">
+      <summary className="muted" style={{ cursor: 'pointer' }}>
+        Optional: compare two custom choices with AI
+      </summary>
+      <div className="section-stack" style={{ marginTop: '0.5rem' }}>
+        <div className="grid-2">
+          <div className="form-field">
+            <label htmlFor="custom-choice-a" className="form-label">
+              Choice A
+            </label>
+            <input
+              id="custom-choice-a"
+              type="text"
+              maxLength={200}
+              className="form-input"
+              value={choiceA}
+              onChange={(e) => onChangeA(e.target.value)}
+              placeholder="e.g. Walk to school at 08:00"
+            />
+          </div>
+          <div className="form-field">
+            <label htmlFor="custom-choice-b" className="form-label">
+              Choice B
+            </label>
+            <input
+              id="custom-choice-b"
+              type="text"
+              maxLength={200}
+              className="form-input"
+              value={choiceB}
+              onChange={(e) => onChangeB(e.target.value)}
+              placeholder="e.g. School bus with N95 mask"
+            />
+          </div>
+        </div>
+        <div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={loading || !choiceA.trim() || !choiceB.trim()}
+            onClick={onSubmit}
+          >
+            Compare custom choices with AI
+          </button>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function AiPlanResultCard({
+  aiPlan,
+  headingRef,
+}: {
+  aiPlan: AiPlanResponse;
+  headingRef: RefObject<HTMLHeadingElement>;
+}) {
+  return (
+    <article className="card">
+      <h3 ref={headingRef} tabIndex={-1}>
+        AI-personalised schedule &amp; tips
+      </h3>
+      <ul className="pill-list">
+        {aiPlan.personalizedPlan.map((slot, idx) => (
+          <li key={idx} className="alert-box alert-info">
+            <div>
+              <strong>
+                {String(slot.hour).padStart(2, '0')}:00 — {slot.activity}
+              </strong>
+              <div>{slot.reasoning}</div>
+              {slot.sustainableAlternative ? (
+                <div className="muted">
+                  Alternative: {slot.sustainableAlternative}
+                </div>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {aiPlan.whatIfComparison ? (
+        <div className="card">
+          <h4>Custom What-If Comparison</h4>
+          <p>
+            <strong>{aiPlan.whatIfComparison.choiceA.label}:</strong>{' '}
+            {aiPlan.whatIfComparison.choiceA.estimatedExposure}
+          </p>
+          <p>
+            <strong>{aiPlan.whatIfComparison.choiceB.label}:</strong>{' '}
+            {aiPlan.whatIfComparison.choiceB.estimatedExposure}
+          </p>
+          <p>
+            <strong>Recommendation:</strong>{' '}
+            {aiPlan.whatIfComparison.recommendation}
+          </p>
+        </div>
+      ) : null}
+
+      <p className="muted">{aiPlan.disclaimer}</p>
+    </article>
+  );
+}
+
+function OfflineSummaryCard({ ruleOutput }: { ruleOutput: RuleEngineOutput }) {
+  return (
+    <article className="card">
+      <h3>Deterministic household summary (always available offline)</h3>
+      <ul className="pill-list">
+        {ruleOutput.hourlyPlan
+          .filter((_, idx) => idx % 3 === 0)
+          .map((slot) => (
+            <li key={slot.hour} className="alert-box alert-info">
+              <div>
+                <strong>{String(slot.hour).padStart(2, '0')}:00:</strong>{' '}
+                {slot.recommendation}{' '}
+                <span className="muted">({slot.reason})</span>
+              </div>
+            </li>
+          ))}
+      </ul>
+    </article>
+  );
 }
 
 /**
@@ -78,53 +218,14 @@ export function AiPlan({
           ) : null}
         </div>
 
-        <details className="no-print">
-          <summary className="muted" style={{ cursor: 'pointer' }}>
-            Optional: compare two custom choices with AI
-          </summary>
-          <div className="section-stack" style={{ marginTop: '0.5rem' }}>
-            <div className="grid-2">
-              <div className="form-field">
-                <label htmlFor="custom-choice-a" className="form-label">
-                  Choice A
-                </label>
-                <input
-                  id="custom-choice-a"
-                  type="text"
-                  maxLength={200}
-                  className="form-input"
-                  value={choiceA}
-                  onChange={(e) => setChoiceA(e.target.value)}
-                  placeholder="e.g. Walk to school at 08:00"
-                />
-              </div>
-              <div className="form-field">
-                <label htmlFor="custom-choice-b" className="form-label">
-                  Choice B
-                </label>
-                <input
-                  id="custom-choice-b"
-                  type="text"
-                  maxLength={200}
-                  className="form-input"
-                  value={choiceB}
-                  onChange={(e) => setChoiceB(e.target.value)}
-                  placeholder="e.g. School bus with N95 mask"
-                />
-              </div>
-            </div>
-            <div>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={loading || !choiceA.trim() || !choiceB.trim()}
-                onClick={handleWhatIfAi}
-              >
-                Compare custom choices with AI
-              </button>
-            </div>
-          </div>
-        </details>
+        <CustomWhatIfForm
+          choiceA={choiceA}
+          choiceB={choiceB}
+          loading={loading}
+          onChangeA={setChoiceA}
+          onChangeB={setChoiceB}
+          onSubmit={handleWhatIfAi}
+        />
       </div>
 
       <div aria-live="polite">
@@ -144,65 +245,9 @@ export function AiPlan({
       ) : null}
 
       {aiPlan ? (
-        <article className="card">
-          <h3 ref={resultHeadingRef} tabIndex={-1}>
-            AI-personalised schedule &amp; tips
-          </h3>
-          <ul className="pill-list">
-            {aiPlan.personalizedPlan.map((slot, idx) => (
-              <li key={idx} className="alert-box alert-info">
-                <div>
-                  <strong>
-                    {String(slot.hour).padStart(2, '0')}:00 — {slot.activity}
-                  </strong>
-                  <div>{slot.reasoning}</div>
-                  {slot.sustainableAlternative ? (
-                    <div className="muted">
-                      Alternative: {slot.sustainableAlternative}
-                    </div>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          {aiPlan.whatIfComparison ? (
-            <div className="card">
-              <h4>Custom What-If Comparison</h4>
-              <p>
-                <strong>{aiPlan.whatIfComparison.choiceA.label}:</strong>{' '}
-                {aiPlan.whatIfComparison.choiceA.estimatedExposure}
-              </p>
-              <p>
-                <strong>{aiPlan.whatIfComparison.choiceB.label}:</strong>{' '}
-                {aiPlan.whatIfComparison.choiceB.estimatedExposure}
-              </p>
-              <p>
-                <strong>Recommendation:</strong>{' '}
-                {aiPlan.whatIfComparison.recommendation}
-              </p>
-            </div>
-          ) : null}
-
-          <p className="muted">{aiPlan.disclaimer}</p>
-        </article>
+        <AiPlanResultCard aiPlan={aiPlan} headingRef={resultHeadingRef} />
       ) : (
-        <article className="card">
-          <h3>Deterministic household summary (always available offline)</h3>
-          <ul className="pill-list">
-            {ruleOutput.hourlyPlan
-              .filter((_, idx) => idx % 3 === 0)
-              .map((slot) => (
-                <li key={slot.hour} className="alert-box alert-info">
-                  <div>
-                    <strong>{String(slot.hour).padStart(2, '0')}:00:</strong>{' '}
-                    {slot.recommendation}{' '}
-                    <span className="muted">({slot.reason})</span>
-                  </div>
-                </li>
-              ))}
-          </ul>
-        </article>
+        <OfflineSummaryCard ruleOutput={ruleOutput} />
       )}
     </section>
   );

@@ -5,6 +5,7 @@ import type {
   UsAqiLevel,
 } from './aqi.js';
 
+/** Single linear interpolation breakpoint row (`[bpLo..bpHi]` -> `[iLo..iHi]`). */
 export interface BreakpointRow {
   bpLo: number;
   bpHi: number;
@@ -12,6 +13,7 @@ export interface BreakpointRow {
   iHi: number;
 }
 
+/** US EPA AQI category thresholds, accessible patterns, and health guidance. */
 export const US_EPA_CATEGORIES: readonly Omit<
   AqiCategoryInfo<UsAqiLevel>,
   'exceedsScale'
@@ -98,6 +100,7 @@ export const US_EPA_CATEGORIES: readonly Omit<
 const CPCB_SCALE_LABEL =
   'Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)' as const;
 
+/** Approximate Indian CPCB NAQI categories and health guidance. */
 export const CPCB_CATEGORIES: readonly Omit<
   AqiCategoryInfo<CpcbAqiLevel>,
   'exceedsScale'
@@ -221,6 +224,7 @@ export const CPCB_BREAKPOINTS: Record<PollutantKey, readonly BreakpointRow[]> =
     ],
   };
 
+/** Human-readable display labels for tracked air pollutants. */
 export const POLLUTANT_LABELS: Record<PollutantKey, string> = {
   pm2_5: 'PM2.5',
   pm10: 'PM10',
