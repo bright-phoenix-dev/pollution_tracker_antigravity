@@ -4,7 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ErrorBoundary } from '../../src/components/common/ErrorBoundary';
 import { ErrorMessage } from '../../src/components/common/ErrorMessage';
-import { Skeleton } from '../../src/components/common/Skeleton';
+import {
+  AqiHeroSkeleton,
+  DashboardSkeleton,
+  ForecastSkeleton,
+  OnboardingSkeleton,
+  PollutantGridSkeleton,
+  Skeleton,
+  TodaySectionSkeleton,
+} from '../../src/components/common/Skeleton';
 import { AppShell } from '../../src/components/layout/AppShell';
 import { expectNoAxeViolationsInLightAndDark } from '../helpers/axe';
 
@@ -84,5 +92,23 @@ describe('Common Error, Skeleton & AppShell states', () => {
         </AppShell>
       </MemoryRouter>,
     );
+  });
+
+  it('renders accessible dimension-reserved skeletons with zero axe violations in light and dark mode', async () => {
+    await expectNoAxeViolationsInLightAndDark(
+      <div>
+        <DashboardSkeleton label="Fetching air quality…" />
+        <OnboardingSkeleton label="Loading setup…" />
+        <TodaySectionSkeleton label="Loading breakdown…" />
+        <AqiHeroSkeleton label="Loading hero…" />
+        <PollutantGridSkeleton label="Loading pollutants…" />
+        <ForecastSkeleton label="Loading forecast…" />
+      </div>,
+    );
+    const statuses = screen.getAllByRole('status');
+    expect(statuses.length).toBeGreaterThanOrEqual(6);
+    for (const el of statuses) {
+      expect(el).toHaveAttribute('aria-busy', 'true');
+    }
   });
 });

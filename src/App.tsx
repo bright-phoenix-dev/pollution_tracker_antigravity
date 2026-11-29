@@ -1,9 +1,11 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import {
+  DashboardSkeleton,
   ErrorBoundary,
   ErrorMessage,
-  Skeleton,
+  OnboardingSkeleton,
+  TodaySectionSkeleton,
 } from './components/common/index.js';
 import { AqiHeroCard } from './components/dashboard/index.js';
 import { AppShell } from './components/layout/index.js';
@@ -28,6 +30,7 @@ function AppContent() {
   const {
     profile,
     loading: profileLoading,
+    hasProfileHint,
     error: profileError,
     storageFallback,
     updateProfile,
@@ -50,11 +53,25 @@ function AppContent() {
 
   if (profileLoading) {
     return (
-      <AppShell theme={theme} onToggleTheme={toggleTheme} hasProfile={false}>
-        <Skeleton label="Loading saved household profile…" lines={4} />
+      <AppShell
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        hasProfile={hasProfileHint}
+      >
+        {hasProfileHint ? (
+          <DashboardSkeleton label="Loading saved household profile…" />
+        ) : (
+          <OnboardingSkeleton label="Loading saved household profile…" />
+        )}
       </AppShell>
     );
   }
+
+  const routeFallback = profile ? (
+    <DashboardSkeleton label="Loading section…" />
+  ) : (
+    <OnboardingSkeleton label="Loading section…" />
+  );
 
   return (
     <AppShell
@@ -75,7 +92,7 @@ function AppContent() {
         <ErrorMessage title="Profile error" message={profileError} />
       ) : null}
 
-      <Suspense fallback={<Skeleton label="Loading section…" lines={4} />}>
+      <Suspense fallback={routeFallback}>
         <Routes>
           <Route
             path="/onboarding"
@@ -90,7 +107,7 @@ function AppContent() {
             <Route
               path="*"
               element={
-                <Skeleton label="Fetching Open-Meteo air quality…" lines={5} />
+                <DashboardSkeleton label="Fetching Open-Meteo air quality…" />
               }
             />
           ) : aq.error && !aq.result ? (
@@ -117,10 +134,12 @@ function AppContent() {
                       onRefresh={() => aq.refresh(true)}
                       refreshing={aq.loading}
                     />
-                    <TodayPage
-                      airQuality={aq.result.data}
-                      ruleOutput={ruleOutput}
-                    />
+                    <Suspense fallback={<TodaySectionSkeleton />}>
+                      <TodayPage
+                        airQuality={aq.result.data}
+                        ruleOutput={ruleOutput}
+                      />
+                    </Suspense>
                   </div>
                 }
               />
@@ -214,7 +233,7 @@ function AppContent() {
           ) : (
             <Route
               path="*"
-              element={<Skeleton label="Preparing dashboard…" lines={4} />}
+              element={<DashboardSkeleton label="Preparing dashboard…" />}
             />
           )}
         </Routes>

@@ -103,6 +103,13 @@
   gap: var(--space-lg);
 }
 
+.route-stage {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
 .app-footer {
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -366,7 +373,64 @@
   color: var(--color-danger);
 }
 
-/* ---- Skeleton ---- */
+/* ---- Skeleton & Reserved Dimensions ---- */
+.aqi-hero-card {
+  min-height: 58rem;
+}
+
+.aqi-scale-card {
+  min-height: 16.75rem;
+}
+
+.aqi-alerts-region {
+  min-height: 11.75rem;
+}
+
+.pollutant-section {
+  min-height: 27rem;
+}
+
+.pollutant-card {
+  min-height: 10.25rem;
+}
+
+.forecast-card {
+  min-height: 26.5rem;
+}
+
+.forecast-chart-box {
+  width: 100%;
+  height: 240px;
+}
+
+.onboarding-skeleton-card {
+  min-height: 30rem;
+}
+
+@media (min-width: 640px) {
+  .aqi-hero-card {
+    min-height: 29rem;
+  }
+
+  .aqi-scale-card {
+    min-height: 13.5rem;
+  }
+
+  .aqi-alerts-region {
+    min-height: 7.5rem;
+  }
+}
+
+@media (min-width: 720px) {
+  .pollutant-section {
+    min-height: 15.5rem;
+  }
+
+  .pollutant-card {
+    min-height: 9.5rem;
+  }
+}
+
 .skeleton-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -387,6 +451,38 @@
 .skeleton-line-wide {
   width: 100%;
   height: 1.5rem;
+}
+
+.skeleton-number-block {
+  width: 5.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+}
+
+.skeleton-pill-block {
+  width: 9rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+}
+
+.skeleton-chart-box {
+  width: 100%;
+  height: 240px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-card,
+  .skeleton-line,
+  .skeleton-number-block,
+  .skeleton-pill-block,
+  .skeleton-chart-box {
+    animation: none;
+    transition: none;
+  }
 }
 
 /* ---- Tables ---- */

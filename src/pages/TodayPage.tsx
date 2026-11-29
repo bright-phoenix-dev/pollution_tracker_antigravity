@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Skeleton } from '../components/common/index.js';
+import { ForecastSkeleton } from '../components/common/index.js';
 import { PollutantGrid } from '../components/dashboard/index.js';
 import { RoutinePlan } from '../components/today/RoutinePlan.js';
 import type { AirQualityData, RuleEngineOutput } from '../schemas/index.js';
@@ -18,9 +18,7 @@ export default function TodayPage({ airQuality, ruleOutput }: TodayPageProps) {
   return (
     <div className="section-stack">
       <PollutantGrid current={airQuality.current} />
-      <Suspense
-        fallback={<Skeleton label="Loading forecast chart…" lines={3} />}
-      >
+      <Suspense fallback={<ForecastSkeleton label="Loading forecast chart…" />}>
         <ForecastChart hourly={airQuality.hourly} />
       </Suspense>
       <RoutinePlan hourlyPlan={ruleOutput.hourlyPlan} />

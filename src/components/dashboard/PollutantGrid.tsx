@@ -27,13 +27,16 @@ const STATUS_LABELS = {
  */
 export function PollutantGrid({ current }: PollutantGridProps) {
   return (
-    <section className="card" aria-labelledby="pollutants-heading">
+    <section
+      className="card pollutant-section"
+      aria-labelledby="pollutants-heading"
+    >
       <h2 id="pollutants-heading">Pollutant levels (µg/m³)</h2>
       <div className="grid-4">
         {POLLUTANTS.map((key) => {
           const assessment = assessPollutantAgainstWho(key, current[key]);
           return (
-            <div key={key} className="card">
+            <div key={key} className="card pollutant-card">
               <span className="scale-label">{assessment.label}</span>
               <strong style={{ fontSize: '1.35rem' }}>
                 {assessment.valueUgM3} µg/m³

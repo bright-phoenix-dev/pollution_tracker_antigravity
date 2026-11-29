@@ -33,7 +33,7 @@ export function AqiHeroCard({
   });
 
   return (
-    <section className="card" aria-labelledby="aqi-hero-heading">
+    <section className="card aqi-hero-card" aria-labelledby="aqi-hero-heading">
       <div className="row-between">
         <div>
           <h1 id="aqi-hero-heading">Current Air Quality in {city}</h1>
@@ -70,7 +70,7 @@ export function AqiHeroCard({
       ) : null}
 
       <div className="aqi-hero-grid">
-        <div className="card">
+        <div className="card aqi-scale-card">
           <span className="scale-label">{usCat.scale}</span>
           <div
             className="aqi-number"
@@ -84,7 +84,7 @@ export function AqiHeroCard({
           <p>{usCat.generalGuidance}</p>
         </div>
 
-        <div className="card">
+        <div className="card aqi-scale-card">
           <span className="scale-label">{cpcb.scale}</span>
           <div
             className="aqi-number"
@@ -103,7 +103,7 @@ export function AqiHeroCard({
       </div>
 
       {memberAlerts.length > 0 ? (
-        <div className="section-stack">
+        <div className="section-stack aqi-alerts-region">
           <h2>What this means for your household</h2>
           <ul className="pill-list">
             {memberAlerts.map((item) => (

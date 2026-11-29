@@ -7,19 +7,29 @@ const STORAGE_KEY = 'clear-air-theme';
 
 function readInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';
+  let resolved: ThemeMode = 'light';
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark') return stored;
+    if (stored === 'light' || stored === 'dark') {
+      resolved = stored;
+    } else if (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    ) {
+      resolved = 'dark';
+    }
   } catch {
-    // Ignore storage restriction
+    if (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    ) {
+      resolved = 'dark';
+    }
   }
-  if (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  ) {
-    return 'dark';
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-theme', resolved);
   }
-  return 'light';
+  return resolved;
 }
 
 /**

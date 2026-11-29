@@ -27,13 +27,13 @@ export default function ForecastChart({ hourly }: ForecastChartProps) {
   });
 
   return (
-    <section className="card" aria-labelledby="forecast-heading">
+    <section className="card forecast-card" aria-labelledby="forecast-heading">
       <h2 id="forecast-heading">24-hour forecast (US EPA AQI &amp; PM2.5)</h2>
       <p className="muted">
         Scale shown: <strong>US EPA AQI</strong> (0–500) and PM2.5 (µg/m³).
       </p>
 
-      <div style={{ width: '100%', height: 240 }} aria-hidden="true">
+      <div className="forecast-chart-box" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
             data={rows}
