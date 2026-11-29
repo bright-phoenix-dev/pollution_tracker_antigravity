@@ -8,15 +8,19 @@ import { clearAiCache } from '../../src/services/ai-service';
 
 configure({ asyncUtilTimeout: 10_000 });
 
-vi.mock('recharts', async () => {
-  const actual = await vi.importActual<typeof import('recharts')>('recharts');
-  return {
-    ...actual,
-    ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
-      <div style={{ width: 600, height: 240 }}>{children}</div>
-    ),
-  };
-});
+vi.mock('recharts', () => ({
+  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
+    <div style={{ width: 600, height: 240 }}>{children}</div>
+  ),
+  LineChart: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
+  CartesianGrid: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+  Tooltip: () => null,
+  Line: () => null,
+}));
 
 const MOCK_AQ = {
   latitude: 28.65,
@@ -137,7 +141,7 @@ describe('App full navigation & hooks integration', () => {
     vi.restoreAllMocks();
   });
 
-  it('loads saved profile, fetches AQ, navigates all 6 tabs, toggles theme, and clears data', async () => {
+  it('loads Today + ForecastChart, toggles theme, and clears data', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -147,12 +151,41 @@ describe('App full navigation & hooks integration', () => {
       }),
     ).toBeInTheDocument();
 
-    // ForecastChart lazy chunk loads
     expect(
       await screen.findByRole('heading', { name: /24-hour forecast/i }),
     ).toBeInTheDocument();
 
-    // Navigate through Home, Move, Impact, Plan, Community
+    await user.click(
+      screen.getByRole('button', { name: /Switch to dark mode/i }),
+    );
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+    expect(window.localStorage.getItem('clear-air-has-profile')).toBe('1');
+    await user.click(
+      screen.getByRole('button', { name: /Clear all my data/i }),
+    );
+    await user.click(screen.getByRole('button', { name: /Confirm delete/i }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', {
+          name: /Set up your Clear Air household profile/i,
+        }),
+      ).toBeInTheDocument(),
+    );
+    expect(window.localStorage.getItem('clear-air-has-profile')).toBeNull();
+  }, 25_000);
+
+  it('navigates across Home, Move, Impact, Plan AI, and Community tabs', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /Current Air Quality in Delhi/i,
+      }),
+    ).toBeInTheDocument();
+
     await user.click(screen.getByRole('link', { name: 'Home' }));
     expect(
       await screen.findByRole('heading', { name: /Indoor air quality hacks/i }),
@@ -188,28 +221,6 @@ describe('App full navigation & hooks integration', () => {
         name: /Community & Neighbourhood Summary/i,
       }),
     ).toBeInTheDocument();
-
-    // Theme toggle
-    await user.click(
-      screen.getByRole('button', { name: /Switch to dark mode/i }),
-    );
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-
-    // Clear all my data removes localStorage flag and returns to Onboarding
-    expect(window.localStorage.getItem('clear-air-has-profile')).toBe('1');
-    await user.click(
-      screen.getByRole('button', { name: /Clear all my data/i }),
-    );
-    await user.click(screen.getByRole('button', { name: /Confirm delete/i }));
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole('heading', {
-          name: /Set up your Clear Air household profile/i,
-        }),
-      ).toBeInTheDocument(),
-    );
-    expect(window.localStorage.getItem('clear-air-has-profile')).toBeNull();
   }, 25_000);
 
   it('recovers from Open-Meteo error via Try again and saves edited profile through OnboardingPage', async () => {
