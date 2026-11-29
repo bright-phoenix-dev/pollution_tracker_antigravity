@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { ErrorBoundary } from '../../src/components/common/ErrorBoundary';
 import { ErrorMessage } from '../../src/components/common/ErrorMessage';
 import { Skeleton } from '../../src/components/common/Skeleton';
 import { AppShell } from '../../src/components/layout/AppShell';
@@ -43,6 +44,30 @@ describe('Common Error, Skeleton & AppShell states', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading forecast…');
     expect(screen.getByText(/CC BY 4.0/)).toBeInTheDocument();
     expect(screen.getByText(/General Guidance Only:/)).toBeInTheDocument();
+  });
+
+  it('catches rendering errors in ErrorBoundary and recovers on Reload view', async () => {
+    const user = userEvent.setup();
+    const consoleSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    let shouldThrow = true;
+    function BrokenChild() {
+      if (shouldThrow) throw new Error('boom');
+      return <div>Recovered</div>;
+    }
+
+    render(
+      <ErrorBoundary>
+        <BrokenChild />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
+    shouldThrow = false;
+    await user.click(screen.getByRole('button', { name: 'Reload view' }));
+    expect(screen.getByText('Recovered')).toBeInTheDocument();
+    consoleSpy.mockRestore();
   });
 
   it('has zero axe violations in light and dark mode on AppShell', async () => {

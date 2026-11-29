@@ -21,7 +21,7 @@ Families and communities facing severe winter smog and urban air pollution often
 - **Direct impact explanations:** Every estimate is displayed as `"About ..."` or an explicit `low–high` range with its documented formula and source.
 - **"What-if" comparison:** Side-by-side comparison of daily choices (e.g., driving alone vs metro, opening windows at 07:00 vs 13:00, open windows vs sealed room + filtration).
 - **Community & export view:** Print-friendly summary and neighbourhood action checklist (no waste/leaf burning, school-gate no-idling, carpooling).
-- **AI personalisation with deterministic fallback:** Single Vercel serverless function (`api/generate.ts`) calls Gemini (`gemini-3.1-flash-lite` by default) to personalise plans. If AI is unavailable or quota-limited, the deterministic rule engine remains fully usable.
+- **AI personalisation with deterministic fallback:** Single Vercel serverless function (`api/generate.ts`) calls Gemini (`gemini-3.1-flash-lite` by default) to personalise plans. `AI_TIMEOUT_MS` (default `25000` ms, safely under `maxDuration: 30` in `vercel.json`) bounds upstream latency; timeouts return HTTP `504` (`"AI took too long. Your rule-based plan is shown below."`) while malformed model output returns `502`. If AI times out, fails, or hits quota, the deterministic rule-engine plan remains visible and fully usable.
 - **Safety & privacy:** Non-medical-advice disclaimer, emergency/when-to-seek-care symptom note, on-device IndexedDB storage (Dexie), no user accounts, and a "clear all my data" reset.
 
 ---
@@ -66,22 +66,26 @@ Place `.env` in the **project root** (`.gitignore` excludes it so keys are never
 | `RATE_LIMIT_GLOBAL_PER_MIN` | No                    | `30`                    | Max `/api/generate` requests globally per window                     |
 | `RATE_LIMIT_WINDOW_MS`      | No                    | `60000`                 | Sliding window duration in milliseconds                              |
 
-### Commands
+### Commands & Measured Test Coverage
 
 ```bash
 npm run typecheck      # npx tsc --noEmit
 npm run lint           # ESLint (strict + jsx-a11y)
 npm run format:check   # Prettier check
-npm test               # Vitest unit, component & integration suite (currently 22 files, 182 tests)
-npm run test:coverage  # Vitest with v8 coverage
+npm test               # Vitest unit, component & integration suite (24 files, 190 tests)
+npm run test:coverage  # Vitest with v8 coverage across src/**/*.{ts,tsx}
 npm run build          # Type-check + Vite production bundle
 ```
+
+Measured Vitest + v8 coverage (`npx vitest run --coverage`, `include: ['src/**/*.{ts,tsx}']`):
+
+- **Test suite:** 24 test files passed, 190 tests passed (no real Gemini API calls during tests; `api/generate.ts` is covered via mocked Gemini integration tests in `tests/integration/api-generate.test.ts`).
+- **All covered `src/` files:** **97.3% statements / lines**, **86.24% branches**, **90.8% functions** — with **0 files under 80%** statements/lines (`ExportView.tsx` is the lowest at `87.5%`).
+- **Key directories:** `src/schemas` **100%**, `src/pages` **99.35%**, `src/logic` **98.64%**, `src/data` **97.16%**, `src/hooks` **93.61%**, `src/shared` **93.38%**, `src/services` **91.87%** statements/lines.
 
 ---
 
 ## Requirements Traceability
-
-_(Updated as UI steps land; currently reflects completed backend, data, schemas, and core logic modules.)_
 
 | Requirement                                                | Implementing Files                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -134,4 +138,4 @@ All numeric figures shown by Clear Air are **approximations** expressed as `"Abo
 - **Hourly vs 24-hour CPCB caveat:** Official Indian CPCB NAQI requires 24-hour averages for PM2.5/PM10/NO₂ (8-hour for O₃) across up to 8 pollutants; Clear Air computes an approximate hourly equivalent from 4 pollutants (`PM2.5`, `PM10`, `NO2`, `O3`) only.
 - **Modelled data, not ground monitors:** Open-Meteo provides atmospheric model forecasts (CAMS), which may differ from hyperlocal street-side monitoring stations.
 - **In-memory rate limiting:** The rate limiter in `src/shared/rate-limiter.ts` stores sliding windows in process memory and resets whenever a serverless instance recycles or scales out.
-- **AI availability:** Free-tier Gemini quotas or upstream outages may make AI personalisation unavailable; the deterministic rule engine continues to provide all core guidance.
+- **AI availability & timeout fallback:** Free-tier Gemini quotas, upstream slowness, or outages may prevent AI personalisation from completing. `AI_TIMEOUT_MS` defaults to `25000` ms (with a `29000` ms client abort ceiling and `maxDuration: 30` in `vercel.json`), returning HTTP `504` (`"AI took too long. Your rule-based plan is shown below."`) on timeout and `502` on invalid JSON responses; in all fallback cases, the deterministic rule-engine plan remains visible.

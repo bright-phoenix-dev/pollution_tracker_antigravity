@@ -197,6 +197,31 @@ describe('ai-service', () => {
     }
   });
 
+  it('debounces rapid consecutive requests and falls back on non-JSON 500 error', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response('Internal Error', { status: 500 }));
+
+    const first = await requestAiPlan(sampleRequest, { minCooldownMs: 5_000 });
+    expect(first.ok).toBe(false);
+    if (!first.ok) {
+      expect(first.error.code).toBe('AI_UNAVAILABLE');
+    }
+
+    const debounced = await requestAiPlan(
+      {
+        ...sampleRequest,
+        requestType: 'what_if',
+        whatIfChoices: { choiceA: 'A', choiceB: 'B' },
+      },
+      { minCooldownMs: 5_000 },
+    );
+    expect(debounced.ok).toBe(false);
+    if (!debounced.ok) {
+      expect(debounced.error.code).toBe('CLIENT_DEBOUNCED');
+    }
+  });
+
   it('returns safe fallback result on network error', async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline'));
 

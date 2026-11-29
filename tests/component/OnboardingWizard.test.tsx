@@ -64,6 +64,68 @@ describe('OnboardingWizard', () => {
     expect(saved.longitude).toBe(77.23);
   });
 
+  it('supports adding/removing household members, toggling conditions, lifestyle options, and geolocation', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const getCurrentPosition = vi.fn(
+      (success: (pos: GeolocationPosition) => void) => {
+        success({
+          coords: { latitude: 28.6139, longitude: 77.209 },
+        } as GeolocationPosition);
+      },
+    );
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition },
+    });
+
+    render(<OnboardingWizard onSave={onSave} />);
+
+    await user.click(
+      screen.getByRole('button', { name: /Use approximate location/i }),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('28.61, 77.21');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await user.click(
+      screen.getByRole('button', { name: /\+ Add another family member/i }),
+    );
+    expect(screen.getAllByLabelText(/Name or nickname/i)).toHaveLength(2);
+    const asthmaBoxes = screen.getAllByLabelText('Asthma');
+    if (asthmaBoxes[1]) {
+      await user.click(asthmaBoxes[1]);
+    }
+    const removeButtons = screen.getAllByRole('button', { name: 'Remove' });
+    if (removeButtons[0]) {
+      await user.click(removeButtons[0]);
+    }
+    expect(screen.getAllByLabelText(/Name or nickname/i)).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await user.selectOptions(
+      screen.getByLabelText(/Usual commute mode/i),
+      'motorcycle',
+    );
+    await user.selectOptions(screen.getByLabelText(/Home type/i), 'house');
+    await user.selectOptions(
+      screen.getByLabelText(/Budget preference/i),
+      'high',
+    );
+    await user.click(
+      screen.getByLabelText(/We already own a HEPA air purifier/i),
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: /Save & view air quality/i }),
+    );
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const saved = onSave.mock.calls[0]?.[0];
+    expect(saved.commuteMode).toBe('motorcycle');
+    expect(saved.homeType).toBe('house');
+    expect(saved.budget).toBe('high');
+    expect(saved.hasPurifier).toBe(true);
+  });
+
   it('has zero axe accessibility violations in light and dark mode', async () => {
     await expectNoAxeViolationsInLightAndDark(
       <OnboardingWizard onSave={vi.fn()} />,

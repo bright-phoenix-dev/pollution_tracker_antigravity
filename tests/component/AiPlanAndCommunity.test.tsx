@@ -144,6 +144,86 @@ describe('AiPlan, ExportView & CommunityView', () => {
     ).toBeInTheDocument();
   });
 
+  it('renders custom What-If AI output and supports ExportView copy & print actions', async () => {
+    const user = userEvent.setup();
+    const onGenerate = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const printSpy = vi
+      .spyOn(window, 'print')
+      .mockImplementation(() => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    render(
+      <div>
+        <AiPlan
+          ruleOutput={ruleOutput}
+          aiPlan={{
+            personalizedPlan: [
+              {
+                hour: 14,
+                activity: 'Short errand',
+                reasoning: 'Lower PM2.5',
+                sustainableAlternative: 'Metro',
+              },
+            ],
+            indoorTips: [],
+            whatIfComparison: {
+              choiceA: {
+                label: 'Walk',
+                pros: ['Zero CO2'],
+                cons: ['High dose'],
+                estimatedExposure: 'Higher',
+              },
+              choiceB: {
+                label: 'Bus',
+                pros: ['Sheltered'],
+                cons: ['Fare'],
+                estimatedExposure: 'Lower',
+              },
+              recommendation: 'Take bus with N95.',
+            },
+            communityActions: ['No idling'],
+            disclaimer: 'General guidance only.',
+          }}
+          fromCache={true}
+          loading={false}
+          error={null}
+          onGenerate={onGenerate}
+        />
+        <ExportView
+          profile={profile}
+          airQuality={aq}
+          ruleOutput={ruleOutput}
+          aiPlan={null}
+        />
+      </div>,
+    );
+
+    expect(screen.getByText(/Served from 15-min cache/i)).toBeInTheDocument();
+    expect(screen.getByText(/Take bus with N95/i)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Choice A'), 'Walk');
+    await user.type(screen.getByLabelText('Choice B'), 'Metro');
+    await user.click(
+      screen.getByRole('button', { name: /Compare custom choices with AI/i }),
+    );
+    expect(onGenerate).toHaveBeenCalledWith({
+      requestType: 'what_if',
+      whatIfChoices: { choiceA: 'Walk', choiceB: 'Metro' },
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: /Copy text summary/i }),
+    );
+    expect(writeText).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: /Print summary/i }));
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    printSpy.mockRestore();
+  });
+
   it('has zero axe violations in light and dark mode', async () => {
     await expectNoAxeViolationsInLightAndDark(
       <div>
