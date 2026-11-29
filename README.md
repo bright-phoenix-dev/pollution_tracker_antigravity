@@ -72,16 +72,21 @@ Place `.env` in the **project root** (`.gitignore` excludes it so keys are never
 npm run typecheck      # npx tsc --noEmit
 npm run lint           # ESLint (strict + jsx-a11y)
 npm run format:check   # Prettier check
-npm test               # Vitest unit, component & integration suite (24 files, 190 tests)
+npm test               # Vitest unit, component & integration suite (24 files, 191 tests)
 npm run test:coverage  # Vitest with v8 coverage across src/**/*.{ts,tsx}
 npm run build          # Type-check + Vite production bundle
 ```
 
 Measured Vitest + v8 coverage (`npx vitest run --coverage`, `include: ['src/**/*.{ts,tsx}']`):
 
-- **Test suite:** 24 test files passed, 190 tests passed (no real Gemini API calls during tests; `api/generate.ts` is covered via mocked Gemini integration tests in `tests/integration/api-generate.test.ts`).
-- **All covered `src/` files:** **97.3% statements / lines**, **86.24% branches**, **90.8% functions** — with **0 files under 80%** statements/lines (`ExportView.tsx` is the lowest at `87.5%`).
-- **Key directories:** `src/schemas` **100%**, `src/pages` **99.35%**, `src/logic` **98.64%**, `src/data` **97.16%**, `src/hooks` **93.61%**, `src/shared` **93.38%**, `src/services` **91.87%** statements/lines.
+- **Test suite:** 24 test files passed, 191 tests passed (no real Gemini API calls during tests; `api/generate.ts` is covered via mocked Gemini integration tests in `tests/integration/api-generate.test.ts`).
+- **All covered `src/` files:** **97.34% statements / lines**, **86.4% branches**, **91.53% functions** — with **0 files under 80%** statements/lines (`ExportView.tsx` is the lowest at `87.5%`).
+- **Key directories:** `src/schemas` **100%**, `src/pages` **99.35%**, `src/logic` **98.64%**, `src/data` **97.2%**, `src/shared` **93.38%**, `src/hooks` **92.96%**, `src/services` **91.87%** statements/lines.
+
+### Measured Lighthouse Audits
+
+- **Live `/plan` (Delhi, user-measured; mode not specified):** **99 Performance / 100 Accessibility / 100 Best Practices / 91 SEO**.
+- **Local `vite preview` `/today` (Incognito, mobile mode, 2 runs after CLS fix):** **100 Performance**, **CLS 0** (`FCP 0.8 s`, `LCP 1.7 s`, `TBT 0 ms`).
 
 ---
 
