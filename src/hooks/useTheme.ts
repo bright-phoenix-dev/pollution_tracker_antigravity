@@ -5,27 +5,22 @@ export type ThemeMode = 'light' | 'dark';
 
 const STORAGE_KEY = 'clear-air-theme';
 
-function readInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'light';
-  let resolved: ThemeMode = 'light';
+function readStoredTheme(): ThemeMode | null {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark') {
-      resolved = stored;
-    } else if (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    ) {
-      resolved = 'dark';
-    }
+    return stored === 'light' || stored === 'dark' ? stored : null;
   } catch {
-    if (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    ) {
-      resolved = 'dark';
-    }
+    return null;
   }
+}
+
+function readInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'light';
+  const stored = readStoredTheme();
+  const prefersDark =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const resolved: ThemeMode = stored ?? (prefersDark ? 'dark' : 'light');
   if (typeof document !== 'undefined') {
     document.documentElement.setAttribute('data-theme', resolved);
   }
