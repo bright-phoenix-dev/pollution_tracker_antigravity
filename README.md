@@ -57,13 +57,14 @@ npm run dev
 
 Place `.env` in the **project root** (`.gitignore` excludes it so keys are never committed).
 
-| Variable                    | Required              | Default                 | Description                                              |
-| --------------------------- | --------------------- | ----------------------- | -------------------------------------------------------- |
-| `GEMINI_API_KEY`            | Yes (for AI features) | —                       | Google AI Studio API key; read only in `api/generate.ts` |
-| `GEMINI_MODEL`              | No                    | `gemini-3.1-flash-lite` | Override Gemini model name (`src/shared/config.ts`)      |
-| `RATE_LIMIT_PER_IP`         | No                    | `10`                    | Max `/api/generate` requests per IP per window           |
-| `RATE_LIMIT_GLOBAL_PER_MIN` | No                    | `30`                    | Max `/api/generate` requests globally per window         |
-| `RATE_LIMIT_WINDOW_MS`      | No                    | `60000`                 | Sliding window duration in milliseconds                  |
+| Variable                    | Required              | Default                 | Description                                                          |
+| --------------------------- | --------------------- | ----------------------- | -------------------------------------------------------------------- |
+| `GEMINI_API_KEY`            | Yes (for AI features) | —                       | Google AI Studio API key; read only in `api/generate.ts`             |
+| `GEMINI_MODEL`              | No                    | `gemini-3.1-flash-lite` | Override Gemini model name (`src/shared/config.ts`)                  |
+| `AI_TIMEOUT_MS`             | No                    | `25000`                 | Upstream Gemini timeout in ms (capped ≤28s, below `maxDuration: 30`) |
+| `RATE_LIMIT_PER_IP`         | No                    | `10`                    | Max `/api/generate` requests per IP per window                       |
+| `RATE_LIMIT_GLOBAL_PER_MIN` | No                    | `30`                    | Max `/api/generate` requests globally per window                     |
+| `RATE_LIMIT_WINDOW_MS`      | No                    | `60000`                 | Sliding window duration in milliseconds                              |
 
 ### Commands
 
@@ -71,7 +72,7 @@ Place `.env` in the **project root** (`.gitignore` excludes it so keys are never
 npm run typecheck      # npx tsc --noEmit
 npm run lint           # ESLint (strict + jsx-a11y)
 npm run format:check   # Prettier check
-npm test               # Vitest unit, component & integration suite (currently 22 files, 177 tests)
+npm test               # Vitest unit, component & integration suite (currently 22 files, 182 tests)
 npm run test:coverage  # Vitest with v8 coverage
 npm run build          # Type-check + Vite production bundle
 ```

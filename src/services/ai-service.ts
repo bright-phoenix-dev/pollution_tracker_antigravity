@@ -10,7 +10,7 @@ import { AQ_CACHE_TTL_MS } from '../shared/config.js';
 import type { AppError } from '../shared/errors.js';
 
 const AI_ENDPOINT = '/api/generate';
-const CLIENT_TIMEOUT_MS = 20_000;
+const CLIENT_TIMEOUT_MS = 29_000;
 
 const ErrorEnvelopeSchema = z.object({
   error: z.object({
@@ -206,10 +206,10 @@ async function executeAiFetch(
       ok: false,
       error: {
         status: isAbort ? 504 : 503,
-        code: isAbort ? 'TIMEOUT' : 'NETWORK_ERROR',
+        code: isAbort ? 'AI_TIMEOUT' : 'NETWORK_ERROR',
         message: isAbort
-          ? 'AI request timed out. Showing rule-based plan.'
-          : 'Unable to reach AI service. Showing rule-based plan.',
+          ? 'AI took too long. Your rule-based plan is shown below.'
+          : 'Unable to reach AI service. Your rule-based plan is shown below.',
       },
       fallbackReason: isAbort ? 'Client timeout' : 'Network error',
     };

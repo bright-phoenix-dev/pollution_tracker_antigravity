@@ -13,34 +13,48 @@ import {
 import {
   buildGeminiPrompt,
   checkRateLimit,
+  extractUpstreamStatus,
   mapUpstreamError,
   MAX_OUTPUT_TOKENS,
   parseBody,
+  raceWithAbort,
   rateLimitError,
+  resolveAiTimeoutMs,
   resolveModel,
   safeLog,
   validationError,
   type AppError,
 } from '../src/shared/index.js';
 
-const UPSTREAM_TIMEOUT_MS = 15_000;
+type BoundedSchema = ResponseSchema & {
+  maxItems?: number;
+  minItems?: number;
+};
 
-const WHAT_IF_CHOICE_SCHEMA: ResponseSchema = {
+const WHAT_IF_CHOICE_SCHEMA: BoundedSchema = {
   type: SchemaType.OBJECT,
   properties: {
     label: { type: SchemaType.STRING },
-    pros: { type: SchemaType.ARRAY, items: { type: SchemaType.STRING } },
-    cons: { type: SchemaType.ARRAY, items: { type: SchemaType.STRING } },
+    pros: {
+      type: SchemaType.ARRAY,
+      maxItems: 2,
+      items: { type: SchemaType.STRING },
+    } as BoundedSchema,
+    cons: {
+      type: SchemaType.ARRAY,
+      maxItems: 2,
+      items: { type: SchemaType.STRING },
+    } as BoundedSchema,
     estimatedExposure: { type: SchemaType.STRING },
   },
   required: ['label', 'pros', 'cons', 'estimatedExposure'],
 };
 
-const GEMINI_RESPONSE_SCHEMA: ResponseSchema = {
-  type: SchemaType.OBJECT,
-  properties: {
+function buildResponseSchema(includeWhatIf: boolean): BoundedSchema {
+  const properties: Record<string, BoundedSchema> = {
     personalizedPlan: {
       type: SchemaType.ARRAY,
+      maxItems: 4,
       items: {
         type: SchemaType.OBJECT,
         properties: {
@@ -50,6 +64,7 @@ const GEMINI_RESPONSE_SCHEMA: ResponseSchema = {
           sustainableAlternative: { type: SchemaType.STRING },
           memberSpecific: {
             type: SchemaType.ARRAY,
+            maxItems: 2,
             items: {
               type: SchemaType.OBJECT,
               properties: {
@@ -58,13 +73,14 @@ const GEMINI_RESPONSE_SCHEMA: ResponseSchema = {
               },
               required: ['memberName', 'note'],
             },
-          },
+          } as BoundedSchema,
         },
         required: ['hour', 'activity', 'reasoning'],
       },
     },
     indoorTips: {
       type: SchemaType.ARRAY,
+      maxItems: 3,
       items: {
         type: SchemaType.OBJECT,
         properties: {
@@ -80,7 +96,16 @@ const GEMINI_RESPONSE_SCHEMA: ResponseSchema = {
         required: ['tip', 'effectiveness', 'budgetLevel'],
       },
     },
-    whatIfComparison: {
+    communityActions: {
+      type: SchemaType.ARRAY,
+      maxItems: 3,
+      items: { type: SchemaType.STRING },
+    },
+    disclaimer: { type: SchemaType.STRING },
+  };
+
+  if (includeWhatIf) {
+    properties['whatIfComparison'] = {
       type: SchemaType.OBJECT,
       properties: {
         choiceA: WHAT_IF_CHOICE_SCHEMA,
@@ -88,32 +113,37 @@ const GEMINI_RESPONSE_SCHEMA: ResponseSchema = {
         recommendation: { type: SchemaType.STRING },
       },
       required: ['choiceA', 'choiceB', 'recommendation'],
-    },
-    communityActions: {
-      type: SchemaType.ARRAY,
-      items: { type: SchemaType.STRING },
-    },
-    disclaimer: { type: SchemaType.STRING },
-  },
-  required: [
-    'personalizedPlan',
-    'indoorTips',
-    'communityActions',
-    'disclaimer',
-  ],
-};
+    };
+  }
+
+  return {
+    type: SchemaType.OBJECT,
+    properties,
+    required: [
+      'personalizedPlan',
+      'indoorTips',
+      'communityActions',
+      'disclaimer',
+    ],
+  };
+}
 
 type ThinkingGenerationConfig = GenerationConfig & {
   thinkingConfig?: { thinkingLevel: 'minimal' } | { thinkingBudget: number };
 };
 
-function buildGenerationConfig(modelName: string): GenerationConfig {
+function buildGenerationConfig(
+  modelName: string,
+  includeWhatIf: boolean,
+): GenerationConfig {
   const base: ThinkingGenerationConfig = {
     responseMimeType: 'application/json',
-    responseSchema: GEMINI_RESPONSE_SCHEMA,
+    responseSchema: buildResponseSchema(includeWhatIf),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
-    temperature: 0.4,
+    temperature: 0.3,
   };
+  // gemini-3.1-flash-lite supports thinkingLevel: 'minimal' (not thinkingBudget);
+  // gemini-2.5 models use thinkingBudget: 0.
   if (modelName.includes('gemini-3')) {
     base.thinkingConfig = { thinkingLevel: 'minimal' };
   } else if (modelName.includes('gemini-2.5')) {
@@ -144,73 +174,50 @@ function sendError(res: VercelResponse, err: AppError): void {
   res.status(err.status).json({ error: err });
 }
 
-function extractUpstreamStatus(err: unknown): {
-  status: number;
-  retryAfter?: number;
-} {
-  if (typeof err === 'object' && err !== null) {
-    const rec = err as Record<string, unknown>;
-    const rawStatus = rec['status'] ?? rec['statusCode'];
-    if (typeof rawStatus === 'number') {
-      return { status: rawStatus };
-    }
-    const msg = typeof rec['message'] === 'string' ? rec['message'] : '';
-    if (/\b429\b|quota|rate limit/i.test(msg)) return { status: 429 };
-    if (/\b404\b|not found/i.test(msg)) return { status: 404 };
-    if (/\b401\b|\b403\b|api key|unauthorized/i.test(msg)) {
-      return { status: 401 };
-    }
-  }
-  return { status: 502 };
-}
-
 async function generateWithSingleRetry(
   apiKey: string,
   modelName: string,
   prompt: string,
+  includeWhatIf: boolean,
+  signal: AbortSignal,
 ): Promise<AiPlanResponse | null> {
   const genAI = new GoogleGenerativeAI(apiKey);
   const model = genAI.getGenerativeModel({
     model: modelName,
-    generationConfig: buildGenerationConfig(modelName),
+    generationConfig: buildGenerationConfig(modelName, includeWhatIf),
   });
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const attemptPrompt =
+      attempt === 0
+        ? prompt
+        : `${prompt}\n\nPrevious output did not match the JSON schema. Return strictly valid JSON matching all required fields.`;
 
-  try {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const attemptPrompt =
-        attempt === 0
-          ? prompt
-          : `${prompt}\n\nPrevious output did not match the JSON schema. Return strictly valid JSON matching all required fields.`;
+    const result = await raceWithAbort(
+      model.generateContent(attemptPrompt, { signal }),
+      signal,
+    );
+    const text = result.response.text();
 
-      const result = await model.generateContent(attemptPrompt, {
-        signal: controller.signal,
-      });
-      const text = result.response.text();
-
-      try {
-        const parsedJson: unknown = JSON.parse(text);
-        const validated = AiPlanResponseSchema.safeParse(parsedJson);
-        if (validated.success) {
-          return validated.data;
-        }
-      } catch {
-        // Malformed JSON — retry once if this was attempt 0
+    try {
+      const parsedJson: unknown = JSON.parse(text);
+      const validated = AiPlanResponseSchema.safeParse(parsedJson);
+      if (validated.success) {
+        return validated.data;
       }
+    } catch {
+      // Malformed JSON — retry once if this was attempt 0
     }
-    return null;
-  } finally {
-    clearTimeout(timer);
   }
+  return null;
 }
 
 /**
  * Vercel serverless handler for Clear Air AI plan generation.
  * Accepts POST JSON (`object`, `string`, or `Buffer`), enforces rate limits
- * and Zod validation, invokes Gemini once (with 1 schema-repair retry), and
- * maps errors safely without leaking API keys or stack traces.
+ * and Zod validation, invokes Gemini with a configurable timeout (default 25s,
+ * below the 30s `maxDuration`), maps timeouts to HTTP 504, and maps invalid
+ * model output to HTTP 502.
  */
 export default async function handler(
   req: VercelRequest,
@@ -260,9 +267,18 @@ export default async function handler(
 
   const modelName = resolveModel();
   const prompt = buildGeminiPrompt(reqParsed.data);
+  const includeWhatIf = reqParsed.data.requestType === 'what_if';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), resolveAiTimeoutMs());
 
   try {
-    const plan = await generateWithSingleRetry(apiKey, modelName, prompt);
+    const plan = await generateWithSingleRetry(
+      apiKey,
+      modelName,
+      prompt,
+      includeWhatIf,
+      controller.signal,
+    );
     if (!plan) {
       safeLog('Gemini returned malformed JSON after retry');
       sendError(res, mapUpstreamError(502));
@@ -270,12 +286,17 @@ export default async function handler(
     }
     res.status(200).json(plan);
   } catch (err: unknown) {
-    const { status, retryAfter } = extractUpstreamStatus(err);
+    const { status, retryAfter } = extractUpstreamStatus(
+      err,
+      controller.signal.aborted,
+    );
     safeLog(
       'Gemini request failed',
       status,
       err instanceof Error ? err.message : 'unknown',
     );
     sendError(res, mapUpstreamError(status, retryAfter));
+  } finally {
+    clearTimeout(timer);
   }
 }

@@ -37,6 +37,15 @@ describe('mapUpstreamError', () => {
     expect(err.code).toBe('AUTH_ERROR');
   });
 
+  it('maps 504 to AI_TIMEOUT with rule-based fallback guidance', () => {
+    const err = mapUpstreamError(504);
+    expect(err.status).toBe(504);
+    expect(err.code).toBe('AI_TIMEOUT');
+    expect(err.message).toBe(
+      'AI took too long. Your rule-based plan is shown below.',
+    );
+  });
+
   it('maps unknown status to 502 AI_PROCESSING_ERROR', () => {
     const err = mapUpstreamError(500);
     expect(err.status).toBe(502);

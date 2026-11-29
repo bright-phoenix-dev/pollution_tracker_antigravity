@@ -264,7 +264,7 @@ describe('POST /api/generate serverless handler (mocked Gemini)', () => {
     expect(JSON.stringify(errMock.getBody())).not.toContain('AIza');
   });
 
-  it('handles upstream timeout safely as 502', async () => {
+  it('maps upstream timeout (AbortError) to 504 AI_TIMEOUT, not 502', async () => {
     mockGenerateContent.mockRejectedValue(
       Object.assign(new Error('The operation was aborted'), {
         name: 'AbortError',
@@ -274,7 +274,41 @@ describe('POST /api/generate serverless handler (mocked Gemini)', () => {
     const mock = createMockRes();
     await handler(createMockReq(), mock.res);
 
-    expect(mock.getStatus()).toBe(502);
+    expect(mock.getStatus()).toBe(504);
+    expect(mock.getBody()).toEqual({
+      error: {
+        status: 504,
+        code: 'AI_TIMEOUT',
+        message: 'AI took too long. Your rule-based plan is shown below.',
+      },
+    });
+  });
+
+  it('aborts a hanging Gemini call via AI_TIMEOUT_MS and returns 504', async () => {
+    const prevTimeout = process.env['AI_TIMEOUT_MS'];
+    process.env['AI_TIMEOUT_MS'] = '100';
+    mockGenerateContent.mockImplementation(
+      () =>
+        new Promise(() => {
+          // Intentionally never resolves to simulate slow upstream
+        }),
+    );
+
+    try {
+      const mock = createMockRes();
+      await handler(createMockReq(), mock.res);
+
+      expect(mock.getStatus()).toBe(504);
+      expect(JSON.stringify(mock.getBody())).toContain(
+        'AI took too long. Your rule-based plan is shown below.',
+      );
+    } finally {
+      if (prevTimeout === undefined) {
+        delete process.env['AI_TIMEOUT_MS'];
+      } else {
+        process.env['AI_TIMEOUT_MS'] = prevTimeout;
+      }
+    }
   });
 
   it('rejects non-POST methods with 405 and invalid JSON with 400', async () => {

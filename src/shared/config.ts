@@ -1,6 +1,6 @@
 /**
  * Single-source-of-truth configuration.
- * Model name, rate limits, cache TTLs.
+ * Model name, rate limits, timeouts, cache TTLs.
  */
 
 function readPositiveIntEnv(key: string, fallback: number): number {
@@ -25,8 +25,18 @@ export function resolveModel(): string {
   return trimmed && trimmed.length > 0 ? trimmed : DEFAULT_MODEL;
 }
 
-/** Maximum output tokens for Gemini requests. */
-export const MAX_OUTPUT_TOKENS = 4096;
+/** Maximum output tokens for Gemini requests (kept tight for fast latency). */
+export const MAX_OUTPUT_TOKENS = 1200;
+
+/**
+ * Resolve the upstream AI request timeout in milliseconds.
+ * Defaults to 25,000 ms and is capped at 28,000 ms so it always stays below
+ * the Vercel function `maxDuration` of 30s (`vercel.json`).
+ */
+export function resolveAiTimeoutMs(): number {
+  const raw = readPositiveIntEnv('AI_TIMEOUT_MS', 25_000);
+  return Math.min(28_000, Math.max(100, raw));
+}
 
 /** Cache TTL for air quality data, in milliseconds (15 min). */
 export const AQ_CACHE_TTL_MS = 15 * 60 * 1_000;

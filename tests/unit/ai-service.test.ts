@@ -155,6 +155,48 @@ describe('ai-service', () => {
     }
   });
 
+  it('returns 504 timeout message and fallback metadata when server returns 504', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            status: 504,
+            code: 'AI_TIMEOUT',
+            message: 'AI took too long. Your rule-based plan is shown below.',
+          },
+        }),
+        { status: 504 },
+      ),
+    );
+
+    const res = await requestAiPlan(sampleRequest, { minCooldownMs: 0 });
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.status).toBe(504);
+      expect(res.error.code).toBe('AI_TIMEOUT');
+      expect(res.error.message).toBe(
+        'AI took too long. Your rule-based plan is shown below.',
+      );
+    }
+  });
+
+  it('returns 504 timeout message on client-side abort', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error('Aborted'), { name: 'AbortError' }),
+      );
+
+    const res = await requestAiPlan(sampleRequest, { minCooldownMs: 0 });
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.status).toBe(504);
+      expect(res.error.message).toBe(
+        'AI took too long. Your rule-based plan is shown below.',
+      );
+    }
+  });
+
   it('returns safe fallback result on network error', async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline'));
 

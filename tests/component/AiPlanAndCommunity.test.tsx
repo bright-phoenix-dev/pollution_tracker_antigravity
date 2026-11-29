@@ -122,6 +122,28 @@ describe('AiPlan, ExportView & CommunityView', () => {
     }
   });
 
+  it('displays 504 timeout notice while keeping rule-engine summary visible', () => {
+    render(
+      <AiPlan
+        ruleOutput={ruleOutput}
+        aiPlan={null}
+        fromCache={false}
+        loading={false}
+        error="AI took too long. Your rule-based plan is shown below."
+        onGenerate={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        /AI took too long\. Your rule-based plan is shown below\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Deterministic household summary/),
+    ).toBeInTheDocument();
+  });
+
   it('has zero axe violations in light and dark mode', async () => {
     await expectNoAxeViolationsInLightAndDark(
       <div>

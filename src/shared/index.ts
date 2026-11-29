@@ -1,10 +1,17 @@
 export { parseBody } from './body-parser.js';
-export { mapUpstreamError, validationError, rateLimitError } from './errors.js';
+export {
+  mapUpstreamError,
+  validationError,
+  rateLimitError,
+  extractUpstreamStatus,
+  raceWithAbort,
+} from './errors.js';
 export type { AppError } from './errors.js';
 export { redactKeys, safeLog } from './key-redaction.js';
 export { checkRateLimit, resetRateLimits } from './rate-limiter.js';
 export {
   resolveModel,
+  resolveAiTimeoutMs,
   DEFAULT_MODEL,
   MAX_OUTPUT_TOKENS,
   AQ_CACHE_TTL_MS,
