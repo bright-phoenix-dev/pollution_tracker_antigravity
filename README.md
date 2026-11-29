@@ -72,16 +72,17 @@ Place `.env` in the **project root** (`.gitignore` excludes it so keys are never
 npm run typecheck      # npx tsc --noEmit
 npm run lint           # ESLint (strict + jsx-a11y)
 npm run format:check   # Prettier check
-npm test               # Vitest unit, component & integration suite (24 files, 191 tests)
-npm run test:coverage  # Vitest with v8 coverage across src/**/*.{ts,tsx}
+npm test               # Vitest unit, component & integration suite (25 files, 197 tests)
+npm run test:coverage  # Vitest with v8 coverage across src/**/*.{ts,tsx} and api/**/*.ts
 npm run build          # Type-check + Vite production bundle
 ```
 
-Measured Vitest + v8 coverage (`npx vitest run --coverage`, `include: ['src/**/*.{ts,tsx}']`):
+Measured Vitest + v8 coverage (`npx vitest run --coverage`, `include: ['src/**/*.{ts,tsx}', 'api/**/*.ts']`):
 
-- **Test suite:** 24 test files passed, 191 tests passed (no real Gemini API calls during tests; `api/generate.ts` is covered via mocked Gemini integration tests in `tests/integration/api-generate.test.ts`).
-- **All covered `src/` files:** **97.34% statements / lines**, **86.4% branches**, **91.53% functions** — with **0 files under 80%** statements/lines (`ExportView.tsx` is the lowest at `87.5%`).
-- **Key directories:** `src/schemas` **100%**, `src/pages` **99.35%**, `src/logic` **98.64%**, `src/data` **97.2%**, `src/shared` **93.38%**, `src/hooks` **92.96%**, `src/services` **91.87%** statements/lines.
+- **Test suite:** 25 test files passed, 197 tests passed (no real Gemini API calls during tests; `api/` is covered via 15 mocked Gemini integration tests in `tests/integration/api-generate.test.ts` and `tests/integration/api-generate-branches.test.ts`).
+- **All covered `src/` and `api/` files:** **97.48% statements / lines**, **87.44% branches**, **91.95% functions** — with **0 files under 80%** statements/lines (`ExportView.tsx` is the lowest at `86.66%`).
+- **`api/` serverless modules:** `api/generate.ts` **100% statements / 100% branches**; `api/_lib/` (`request-validation.ts`, `gemini-client.ts`, `response-schema.ts`) **100% statements / 95.34% branches**.
+- **Key `src/` directories:** `src/schemas` **100%**, `src/pages` **99.35%**, `src/logic` **98.64%**, `src/data` **97.2%**, `src/shared` **94.11%**, `src/hooks` **92.96%**, `src/services` **91.87%** statements/lines.
 
 ### Measured Lighthouse Audits
 
@@ -101,7 +102,7 @@ Measured Vitest + v8 coverage (`npx vitest run --coverage`, `include: ['src/**/*
 | Budget-aware indoor hacks & myth checks                    | `src/logic/indoor.ts`                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Commute & sustainable alternatives                         | `src/logic/commute.ts`, `src/logic/constants.ts`                                                                                                                                                                                                                                                                                                                                                                                |
 | Documented impact calculators & What-If engine             | `src/logic/impact.ts`, `src/logic/commute-impact.ts`, `src/logic/what-if.ts`                                                                                                                                                                                                                                                                                                                                                    |
-| Serverless Gemini integration, validation, rate limit      | `api/generate.ts`, `src/shared/gemini-prompt.ts`, `src/shared/rate-limiter.ts`, `src/shared/body-parser.ts`, `src/shared/errors.ts`, `src/shared/key-redaction.ts`                                                                                                                                                                                                                                                              |
+| Serverless Gemini integration, validation, rate limit      | `api/generate.ts`, `api/_lib/request-validation.ts`, `api/_lib/gemini-client.ts`, `api/_lib/response-schema.ts`, `src/shared/gemini-prompt.ts`, `src/shared/rate-limiter.ts`, `src/shared/body-parser.ts`, `src/shared/errors.ts`, `src/shared/key-redaction.ts`                                                                                                                                                                |
 | Client AI service with caching & fallback                  | `src/services/ai-service.ts`                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Security headers & CSP                                     | `vercel.json`                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | UI Shell, Theme Toggle, Privacy Clear Data, Footers        | `src/App.tsx`, `src/components/layout/AppShell.tsx`, `src/components/layout/TabBar.tsx`, `src/hooks/useTheme.ts`, `src/styles/global.css`, `src/styles/components.css`                                                                                                                                                                                                                                                          |
