@@ -62,7 +62,7 @@ export type PollutantKey = 'pm2_5' | 'pm10' | 'nitrogen_dioxide' | 'ozone';
  * breakpoints to Open-Meteo's current/hourly concentrations for PM2.5, PM10, NO2, and O3
  * only, so it is always labelled `"Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)"`.
  */
-export interface CpcbAqiResult {
+interface CpcbAqiResult {
   scale: 'Indian CPCB NAQI (approximate, based on PM2.5, PM10, NO2, O3 only)';
   value: number;
   rawUncapped: number;
@@ -73,7 +73,7 @@ export interface CpcbAqiResult {
 }
 
 /** Result of assessing an individual pollutant against WHO 2021 guidelines. */
-export interface PollutantAssessment {
+interface PollutantAssessment {
   pollutant: PollutantKey;
   label: string;
   valueUgM3: number;

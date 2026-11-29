@@ -6,7 +6,7 @@ import type {
 } from './aqi.js';
 
 /** Single linear interpolation breakpoint row (`[bpLo..bpHi]` -> `[iLo..iHi]`). */
-export interface BreakpointRow {
+interface BreakpointRow {
   bpLo: number;
   bpHi: number;
   iLo: number;

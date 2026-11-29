@@ -12,8 +12,7 @@ export const AQI_LEVELS = [
   'hazardous',
 ] as const;
 
-/** Severity tiers for member-specific alerts. */
-export const ALERT_SEVERITIES = ['info', 'warning', 'danger'] as const;
+const ALERT_SEVERITIES = ['info', 'warning', 'danger'] as const;
 
 /**
  * Schema for an hourly slot in the deterministic routine plan.

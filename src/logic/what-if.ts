@@ -10,7 +10,7 @@ import {
 } from './impact.js';
 
 /** Side-by-side "What-if" comparison result. */
-export interface WhatIfResult {
+interface WhatIfResult {
   choiceA: {
     label: string;
     estimatedExposureLabel: string;

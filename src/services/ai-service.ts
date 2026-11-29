@@ -22,7 +22,7 @@ const ErrorEnvelopeSchema = z.object({
 });
 
 /** Result returned by {@link requestAiPlan}. Never throws for expected AI/network errors. */
-export type AiServiceResult =
+type AiServiceResult =
   | {
       ok: true;
       plan: AiPlanResponse;

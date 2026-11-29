@@ -7,7 +7,7 @@ import {
 import type { TransportMode } from './impact.js';
 
 /** Result of comparing two commute modes using low/central/high ranges. */
-export interface CommuteImpactEstimate {
+interface CommuteImpactEstimate {
   baselineMode: TransportMode;
   alternativeMode: TransportMode;
   roundTripKm: number;

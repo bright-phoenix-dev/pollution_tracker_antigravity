@@ -3,7 +3,7 @@ import { searchCities } from '../data/index.js';
 import type { GeocodingResult } from '../schemas/index.js';
 
 /** State returned by {@link useGeocoding}. */
-export interface UseGeocodingResult {
+interface UseGeocodingResult {
   results: GeocodingResult[];
   loading: boolean;
   error: string | null;

@@ -2,17 +2,16 @@ import type { Profile } from '../schemas/index.js';
 import { BREATHING_RATE_M3_PER_MIN, INDOOR_IO_RATIOS } from './constants.js';
 
 export { calculateCommuteImpact } from './commute-impact.js';
-export type { CommuteImpactEstimate } from './commute-impact.js';
 
 /** Indoor intervention options supported by the exposure model. */
-export type IndoorIntervention =
+type IndoorIntervention =
   'closed_windows' | 'hepa_purifier' | 'diy_corsi_rosenthal' | 'n95_mask';
 
 /** Transport modes supported by commute impact calculations (splits bus & metro). */
 export type TransportMode = Profile['commuteMode'] | 'bus' | 'metro';
 
 /** Result of an indoor or timing PM2.5 exposure calculation. */
-export interface ExposureEstimate {
+interface ExposureEstimate {
   avoidedUg: number;
   lowUg: number;
   highUg: number;

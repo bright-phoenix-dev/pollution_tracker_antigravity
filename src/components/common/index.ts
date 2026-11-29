@@ -2,8 +2,6 @@ export { AccessibleIcon } from './AccessibleIcon.js';
 export type { IconName } from './AccessibleIcon.js';
 export {
   Skeleton,
-  AqiHeroSkeleton,
-  PollutantGridSkeleton,
   ForecastSkeleton,
   TodaySectionSkeleton,
   DashboardSkeleton,

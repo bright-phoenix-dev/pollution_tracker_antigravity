@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchAirQuality, type AirQualityFetchResult } from '../data/index.js';
 
 /** State and refresh action for Open-Meteo air quality data. */
-export interface UseAirQualityResult {
+interface UseAirQualityResult {
   result: AirQualityFetchResult | null;
   loading: boolean;
   error: string | null;

@@ -10,7 +10,7 @@ import {
 import { aqCache, buildLocationKey, geocodeCache } from './cache.js';
 
 /** Stored snapshot of the latest air quality data per coarse location. */
-export interface AqSnapshotRecord {
+interface AqSnapshotRecord {
   locationKey: string;
   data: AirQualityData;
   savedAt: number;

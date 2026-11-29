@@ -12,7 +12,7 @@ function readPositiveIntEnv(key: string, fallback: number): number {
 }
 
 /** Default Gemini model. Overridden by GEMINI_MODEL env var. */
-export const DEFAULT_MODEL = 'gemini-3.1-flash-lite';
+const DEFAULT_MODEL = 'gemini-3.1-flash-lite';
 
 /**
  * Resolve the Gemini model name from the environment.

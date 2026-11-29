@@ -53,7 +53,7 @@ export interface AirQualityFetchResult {
 }
 
 /** Options controlling air quality fetch behaviour. */
-export interface FetchAirQualityOptions {
+interface FetchAirQualityOptions {
   forceRefresh?: boolean;
   signal?: AbortSignal;
 }

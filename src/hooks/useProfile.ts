@@ -33,7 +33,7 @@ function writeProfileHint(present: boolean): void {
 }
 
 /** State and actions for managing the on-device household profile. */
-export interface UseProfileResult {
+interface UseProfileResult {
   profile: Profile | null;
   loading: boolean;
   hasProfileHint: boolean;
