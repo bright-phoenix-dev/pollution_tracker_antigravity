@@ -64,8 +64,26 @@ const MOCK_AI = {
 
 describe('App full navigation & hooks integration', () => {
   const originalFetch = globalThis.fetch;
+  const originalLocalStorage = Object.getOwnPropertyDescriptor(
+    window,
+    'localStorage',
+  );
 
   beforeEach(async () => {
+    const store = new Map<string, string>();
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, String(v));
+        },
+        removeItem: (k: string) => {
+          store.delete(k);
+        },
+        clear: () => store.clear(),
+      },
+    });
     aqCache.clear();
     geocodeCache.clear();
     clearAiCache();
@@ -113,6 +131,9 @@ describe('App full navigation & hooks integration', () => {
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    if (originalLocalStorage) {
+      Object.defineProperty(window, 'localStorage', originalLocalStorage);
+    }
     vi.restoreAllMocks();
   });
 
@@ -174,7 +195,8 @@ describe('App full navigation & hooks integration', () => {
     );
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
 
-    // Clear all my data returns to Onboarding
+    // Clear all my data removes localStorage flag and returns to Onboarding
+    expect(window.localStorage.getItem('clear-air-has-profile')).toBe('1');
     await user.click(
       screen.getByRole('button', { name: /Clear all my data/i }),
     );
@@ -187,6 +209,7 @@ describe('App full navigation & hooks integration', () => {
         }),
       ).toBeInTheDocument(),
     );
+    expect(window.localStorage.getItem('clear-air-has-profile')).toBeNull();
   }, 25_000);
 
   it('recovers from Open-Meteo error via Try again and saves edited profile through OnboardingPage', async () => {

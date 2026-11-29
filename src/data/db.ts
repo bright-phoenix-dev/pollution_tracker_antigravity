@@ -239,6 +239,14 @@ export async function clearAllUserData(): Promise<void> {
   memorySnapshots.clear();
   memoryHistory.clear();
 
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem('clear-air-has-profile');
+    } catch {
+      // Ignore storage restriction
+    }
+  }
+
   const db = getDb();
   if (db) {
     try {
