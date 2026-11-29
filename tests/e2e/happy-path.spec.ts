@@ -82,6 +82,8 @@ async function checkAxeLightAndDark(
 test('full happy path, CSP compliance, mobile 375px layout, and light/dark axe audit', async ({
   page,
 }) => {
+  // Full happy-path flow plus light and dark axe audits runs ~1 min locally
+  test.setTimeout(120_000);
   const cspErrors: string[] = [];
   page.on('console', (msg) => {
     if (
